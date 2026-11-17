@@ -1,8 +1,8 @@
 NAME="9OS"
-PRETTY_NAME="9OS 26.3 Codename Sam"
+PRETTY_NAME="9OS Rollercoaster"
 ID=9os
 ID_LIKE=debian
-VERSION_ID="26.3"
-VERSION="26.3"
-VERSION_CODENAME=sam
-DEBIAN_CODENAME=trixie
+VERSION_ID="rollercoaster"
+VERSION="rollercoaster"
+VERSION_CODENAME=rollercoaster
+DEBIAN_CODENAME=sid

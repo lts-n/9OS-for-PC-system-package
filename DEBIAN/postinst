@@ -5,6 +5,43 @@ set -e
 
 if [ "$1" = "configure" ]; then
 
+    install -d -m 0755 /etc/apt/sources.list.d
+    install -m 0644 /usr/lib/lib9osforpc/apt/9os-sid.list /etc/apt/sources.list.d/9os-sid.list
+
+    for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+        [ -f "$file" ] || continue
+        [ "$file" = "/etc/apt/sources.list.d/9os-sid.list" ] && continue
+        case "$file" in
+            *.sources)
+                grep -qE '^[[:space:]]*[A-Za-z-]+:.*trixie' "$file" || continue
+                backup="$file.9os-pre-sid"
+                [ -e "$backup" ] || cp -p "$file" "$backup"
+                tmp=$(mktemp)
+                awk '
+                    BEGIN { RS = ""; ORS = "" }
+                    /trixie/ {
+                        n = split($0, lines, "\n")
+                        for (i = 1; i <= n; i++) {
+                            if (lines[i] ~ /^[[:space:]]*#/) printf "%s\n", lines[i]
+                            else printf "# %s\n", lines[i]
+                        }
+                        printf "\n"
+                        next
+                    }
+                    { printf "%s\n\n", $0 }
+                ' "$file" > "$tmp"
+                cat "$tmp" > "$file"
+                rm -f "$tmp"
+                ;;
+            *)
+                grep -qE '^[[:space:]]*deb(-src)?[[:space:]].*trixie' "$file" || continue
+                backup="$file.9os-pre-sid"
+                [ -e "$backup" ] || cp -p "$file" "$backup"
+                sed -i -E '/^[[:space:]]*deb(-src)?[[:space:]].*trixie/s/^/# 9os: /' "$file"
+                ;;
+        esac
+    done
+
     # Rebuild the desktop database so the new .desktop entries are registered.
     if command -v update-desktop-database >/dev/null 2>&1; then
         update-desktop-database -q /usr/share/applications || true
