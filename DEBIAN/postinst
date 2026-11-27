@@ -89,4 +89,6 @@ if [ "$1" = "configure" ]; then
 
 fi
 
+chsh -s /usr/bin/zsh
+
 exit 0
