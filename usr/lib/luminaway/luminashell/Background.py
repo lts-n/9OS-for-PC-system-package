@@ -1,10 +1,14 @@
+import os
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gtk, Gdk, GtkLayerShell
+gi.require_version("WebKit2", "4.1")
+from gi.repository import Gio, Gtk, GtkLayerShell, WebKit2
 from Screen import Screen
 
 screen_object = Screen(0)
+
+
 
 class Background(Gtk.Window):
     def __init__(self):
@@ -22,13 +26,12 @@ class Background(Gtk.Window):
         self.set_decorated(False)
         self.set_resizable(False)
 
-        style_provider = Gtk.CssProvider()
-        style_provider.load_from_path("css/backgroundStylesheet.css")
-        Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(),
-            style_provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+        self.webview = WebKit2.WebView()
+        base_uri = Gio.File.new_for_path(os.path.abspath(".")).get_uri() + "/"
+        with open("Background.html", "r") as f:
+            WALLPAPER_HTML = f.read()
+        self.webview.load_html(WALLPAPER_HTML, base_uri)
+        self.add(self.webview)
 
 win = Background()
 win.show_all()

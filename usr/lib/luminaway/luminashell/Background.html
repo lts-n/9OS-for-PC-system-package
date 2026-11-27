@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #efeff4;
+        }
+
+        body {
+            background-image: url("css/wallpaper.png");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="bubbles"></canvas>
+
+<script>
+const canvas = document.getElementById("bubbles");
+const ctx = canvas.getContext("2d");
+const source = document.createElement("canvas");
+const sourceCtx = source.getContext("2d");
+const image = new Image();
+const TAU = Math.PI * 2;
+const bubbles = [];
+
+let width = 0;
+let height = 0;
+let imageReady = false;
+
+image.onload = () => {
+    imageReady = true;
+    drawSource();
+};
+image.src = "css/wallpaper.png";
+
+function drawSource() {
+    if (!imageReady) return;
+
+    const scale = Math.max(width / image.width, height / image.height);
+    const w = image.width * scale;
+    const h = image.height * scale;
+
+    sourceCtx.clearRect(0, 0, width, height);
+    sourceCtx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+}
+
+function resize() {
+    width = canvas.width = source.width = window.innerWidth;
+    height = canvas.height = source.height = window.innerHeight;
+    drawSource();
+}
+
+window.addEventListener("resize", resize);
+resize();
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(value, max));
+}
+
+class Bubble {
+    constructor(x, y, scale, delay) {
+        this.depth = 0.35 + Math.random() * 0.65;
+        this.r = (8 + Math.pow(Math.random(), 2) * 68) * (0.55 + this.depth * 0.45) * scale;
+        this.x = x;
+        this.y = y;
+        this.speed = (0.35 + Math.random() * 0.55) * (0.65 + this.depth * 0.55);
+        this.phase = Math.random() * TAU;
+        this.wobble = 0.15 + Math.random() * 0.45;
+        this.hue = [188, 196, 204, 168, 92][Math.floor(Math.random() * 5)];
+        this.age = -delay;
+        this.dead = false;
+    }
+
+    update() {
+        this.age++;
+
+        if (this.age <= 0) return;
+
+        this.y -= this.speed;
+        this.phase += 0.008;
+        this.x += Math.sin(this.phase) * this.wobble;
+
+        if (this.y < -this.r * 2) this.dead = true;
+    }
+
+    draw() {
+        if (this.age <= 0) return;
+
+        const intro = clamp(this.age / 26, 0, 1);
+        const ease = 1 - Math.pow(1 - intro, 3);
+        const r = this.r * ease;
+        const d = this.depth * ease;
+        const hue = this.hue;
+
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        const glow = ctx.createRadialGradient(0, 0, r * 0.55, 0, 0, r * 1.35);
+        glow.addColorStop(0, `hsla(${hue}, 100%, 78%, ${0.13 * d})`);
+        glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.35, 0, TAU);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.92, 0, TAU);
+        ctx.clip();
+
+        const zoom = 1.18 + d * 0.24;
+        const size = r * 2 * zoom;
+        const sx = clamp(this.x - size / 2, 0, Math.max(0, width - size));
+        const sy = clamp(this.y - size / 2, 0, Math.max(0, height - size));
+        ctx.drawImage(
+            source,
+            sx, sy, Math.min(size, width - sx), Math.min(size, height - sy),
+            -r, -r, r * 2, r * 2
+        );
+
+        const tint = ctx.createLinearGradient(-r, -r, r, r);
+        tint.addColorStop(0, `hsla(${hue}, 100%, 94%, ${0.52 * d})`);
+        tint.addColorStop(0.45, `hsla(${hue}, 95%, 72%, ${0.14 * d})`);
+        tint.addColorStop(1, `hsla(${hue + 12}, 90%, 42%, ${0.24 * d})`);
+        ctx.fillStyle = tint;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        const shade = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+        shade.addColorStop(0, "rgba(255, 255, 255, 0)");
+        shade.addColorStop(0.6, "rgba(255, 255, 255, 0)");
+        shade.addColorStop(1, `hsla(${hue}, 85%, 22%, ${0.3 * d})`);
+        ctx.fillStyle = shade;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+        ctx.restore();
+
+        const rim = ctx.createLinearGradient(-r, -r, r, r);
+        rim.addColorStop(0, `rgba(255, 255, 255, ${0.85 * d})`);
+        rim.addColorStop(0.5, `hsla(${hue}, 100%, 86%, ${0.35 * d})`);
+        rim.addColorStop(1, `hsla(${hue}, 95%, 55%, ${0.55 * d})`);
+        ctx.strokeStyle = rim;
+        ctx.lineWidth = Math.max(1, r * 0.035);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.92, 0, TAU);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(-0.6);
+        const hx = -r * 0.34;
+        const hy = -r * 0.38;
+        const specular = ctx.createRadialGradient(hx, hy, 0, hx, hy, r * 0.42);
+        specular.addColorStop(0, `rgba(255, 255, 255, ${0.9 * d})`);
+        specular.addColorStop(0.45, `rgba(255, 255, 255, ${0.35 * d})`);
+        specular.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = specular;
+        ctx.beginPath();
+        ctx.ellipse(hx, hy, r * 0.3, r * 0.18, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.26 * d})`;
+        ctx.lineWidth = Math.max(1, r * 0.025);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.72, 0.25 * Math.PI, 0.75 * Math.PI);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+}
+
+let lastX = -1000;
+let lastY = -1000;
+let lastTime = 0;
+
+function addBubbles(x, y, scale, count) {
+    for (let i = 0; i < count; i++) {
+        bubbles.push(new Bubble(
+            x + (Math.random() - 0.5) * 26 * scale,
+            y + (Math.random() - 0.5) * 26 * scale,
+            scale,
+            i * 5
+        ));
+    }
+
+    if (bubbles.length > 70) bubbles.splice(0, bubbles.length - 70);
+}
+
+document.addEventListener("pointermove", event => {
+    const now = performance.now();
+    const distance = Math.hypot(event.clientX - lastX, event.clientY - lastY);
+
+    if (now - lastTime < 40 || distance < 20) return;
+
+    lastX = event.clientX;
+    lastY = event.clientY;
+    lastTime = now;
+
+    addBubbles(event.clientX, event.clientY, 1, 1);
+});
+
+document.addEventListener("pointerdown", event => {
+    addBubbles(event.clientX, event.clientY, 1.25, 5);
+});
+
+function animate() {
+    ctx.clearRect(0, 0, width, height);
+
+    if (imageReady) ctx.drawImage(source, 0, 0);
+
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+        bubbles[i].update();
+        if (bubbles[i].dead) bubbles.splice(i, 1);
+    }
+
+    bubbles.sort((a, b) => a.depth - b.depth);
+
+    for (const bubble of bubbles) {
+        bubble.draw();
+    }
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
