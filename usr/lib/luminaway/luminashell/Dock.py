@@ -22,34 +22,7 @@ class Dock:
                 "path": f"{webapp}safari",
                 "icon": f"{icons_dir}safari.png",
             },
-            "Music": {
-                "path": f"{webapp}music",
-                "icon": f"{icons_dir}9os-music.png",
-            },
-            "Guadaware Music Store": {
-                "path": gms,
-                "icon": f"{icons_dir}guadaware-musicstore.png",
-            },
-            "Gallery": {
-                "path": f"{webapp}gallery",
-                "icon": f"{icons_dir}9os-gallery.png",
-            },
-            "Contacts": {
-                "path": f"{webapp}contacts",
-                "icon": f"{icons_dir}9os-contacts.png",
-            },
-            "Calculator": {
-                "path": f"{webapp}calculator",
-                "icon": f"{icons_dir}9os-calculator.png",
-            },
-            "Clock": {
-                "path": f"apps/clock/main.py",
-                "icon": f"{icons_dir}9os-clock.png",
-            },
-            "Settings": {
-                "path": f"{webapp}settings",
-                "icon": f"{icons_dir}9os-settings.png",
-            },
+            
         }
     def returndock(self):
         return self.dock_files

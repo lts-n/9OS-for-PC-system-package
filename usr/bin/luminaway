@@ -1,3 +1,3 @@
 #!/bin/sh
 cd /usr/lib/luminaway/luminashell
-luminaway-compositor -S "python3 main.py"
+exec labwc -S "python3 main.py"
