@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scale</title>
+    <link rel="stylesheet" href="../../guadawareUniversalFramework/style.css">
+    <style>
+        li .scale-option {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            color: inherit;
+            background: none;
+            border: 0;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        li .scale-option::after {
+            content: "";
+            width: 8px;
+            height: 8px;
+            margin-left: auto;
+            border-top: 2px solid var(--chevron);
+            border-right: 2px solid var(--chevron);
+            transform: rotate(45deg);
+            flex-shrink: 0;
+        }
+
+        li .scale-option.selected {
+            color: var(--blue);
+            font-weight: 600;
+        }
+
+        li .scale-option.selected::before {
+            content: "✓";
+            margin-right: 8px;
+            color: var(--blue);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <span><button><a href="index.html" data-locale="settings.back">Back</a></button></span>
+        <span><h1 data-locale="settings.scale">Scale</h1></span>
+    </header>
+
+    <section>
+        <ul>
+            <li><button type="button" class="scale-option" data-scale="1"><span>1.0</span></button></li>
+            <li><button type="button" class="scale-option" data-scale="1.25"><span>1.25</span></button></li>
+            <li><button type="button" class="scale-option" data-scale="1.75"><span>1.75</span></button></li>
+            <li><button type="button" class="scale-option" data-scale="2"><span>2.0</span></button></li>
+        </ul>
+    </section>
+
+    <script src="../../guadawareUniversalFramework/Locale.js"></script>
+    <script>
+        new Locale();
+
+        const SYSTEM_API = "http://localhost:8080";
+
+        function sh(cmd) {
+            return fetch(`${SYSTEM_API}/sh/${encodeURIComponent(cmd)}`)
+                .then((res) => res.text())
+                .catch(() => "");
+        }
+
+        function shellQuote(value) {
+            return `"${value.replace(/(["\\$`])/g, "\\$1")}"`;
+        }
+
+        function parseOutputs(text) {
+            const outputs = [];
+            let current = null;
+
+            for (const line of text.split("\n")) {
+                const name = line.match(/^(\S+)(?:\s|$)/);
+                if (name) {
+                    current = { name: name[1], scale: null };
+                    outputs.push(current);
+                    continue;
+                }
+
+                const scale = line.match(/^\s+Scale:\s*([0-9.]+)/);
+                if (scale && current) {
+                    current.scale = Number(scale[1]);
+                }
+            }
+
+            return outputs;
+        }
+
+        async function refresh() {
+            const outputs = parseOutputs(await sh("wlr-randr"));
+            const current = outputs.length ? outputs[0].scale : Number(localStorage.getItem("scale"));
+
+            document.querySelectorAll(".scale-option").forEach((option) => {
+                option.classList.toggle(
+                    "selected",
+                    current !== null && !Number.isNaN(current)
+                        && Math.abs(Number(option.dataset.scale) - current) < 0.01
+                );
+            });
+        }
+
+        async function applyScale(scale) {
+            const outputs = parseOutputs(await sh("wlr-randr"));
+            const commands = outputs.length
+                ? outputs.map((output) => `wlr-randr --output ${shellQuote(output.name)} --scale ${scale}`)
+                : [`wlr-randr --scale ${scale}`];
+
+            await sh(commands.join(" && "));
+            localStorage.setItem("scale", scale);
+            await refresh();
+        }
+
+        document.querySelectorAll(".scale-option").forEach((option) => {
+            option.addEventListener("click", () => applyScale(option.dataset.scale));
+        });
+
+        refresh();
+    </script>
+</body>
+</html>
