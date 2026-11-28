@@ -39,7 +39,7 @@ class DockView(Gtk.Box):
 
         self.apps_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.apps_box.set_halign(Gtk.Align.START)
-        self.pack_start(self.apps_box, True, True, 0)
+        self.pack_start(self.apps_box, False, False, 0)
 
         self.running_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.running_box.set_name("dock-running-box")
