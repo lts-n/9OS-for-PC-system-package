@@ -1,0 +1,12 @@
+[Unit]
+Description=9OS Applications Server
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/lib9osforpc/services/9OSApplicationsServer
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -14,8 +14,8 @@ class Dock:
                 "path": f"apps/launchpad/View.py",
                 "icon": f"{icons_dir}9os-launchpad.png",
             },
-            "Dolphin": {
-                "path": "dolphin",
+            "Nautilus": {
+                "path": "nautilus",
                 "icon": f"{icons_dir}9os-fmlegacy.png",
             },
             "Safari": {
