@@ -32,6 +32,3 @@ class Background(Gtk.Window):
             WALLPAPER_HTML = f.read()
         self.webview.load_html(WALLPAPER_HTML, base_uri)
         self.add(self.webview)
-
-win = Background()
-win.show_all()

@@ -16,7 +16,9 @@ class DockWindow(Gtk.Window):
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
 
-        GtkLayerShell.set_exclusive_zone(self, True)
+        self._exclusive_zone = 0
+        GtkLayerShell.set_exclusive_zone(self, 0)
+        self.connect("size-allocate", self._update_exclusive_zone)
 
         self.set_decorated(False)
         self.set_resizable(False)
@@ -30,6 +32,9 @@ class DockWindow(Gtk.Window):
         )
 
         self.add(DockView())
-        
-win = DockWindow()
-win.show_all()
+
+    def _update_exclusive_zone(self, widget, allocation):
+        if allocation.height <= 0 or allocation.height == self._exclusive_zone:
+            return
+        self._exclusive_zone = allocation.height
+        GtkLayerShell.set_exclusive_zone(self, allocation.height)
