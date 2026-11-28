@@ -38,6 +38,60 @@
     box-shadow: none;
 }
 
+#dock-running-box {
+    margin-left: 8px;
+    padding-left: 8px;
+    border-left: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+#dock button.dock-active {
+    background-color: rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 -2px 0 #4da3ff;
+}
+
+#dock button.dock-minimized {
+    opacity: 0.5;
+}
+
+#dock #dock-running-button {
+    min-width: 160px;
+    min-height: 32px;
+    margin: 0 2px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 3px;
+    background-color: rgba(52, 103, 176, 0.85);
+    background-image: linear-gradient(to bottom, rgba(109, 158, 219, 0.95), rgba(38, 86, 153, 0.95));
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.22), inset 0 -1px rgba(0, 0, 0, 0.28);
+    color: #ffffff;
+    font-size: 13px;
+}
+
+#dock #dock-running-button:hover {
+    background-image: linear-gradient(to bottom, rgba(133, 178, 230, 0.98), rgba(55, 108, 180, 0.98));
+}
+
+#dock #dock-running-button:active {
+    background-image: linear-gradient(to bottom, rgba(32, 76, 140, 0.98), rgba(82, 134, 200, 0.98));
+}
+
+#dock #dock-running-button.dock-active {
+    border-color: rgba(255, 255, 255, 0.55);
+    background-image: linear-gradient(to bottom, rgba(143, 185, 233, 1), rgba(45, 99, 172, 1));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 1px 6px rgba(12, 45, 95, 0.55);
+}
+
+#dock #dock-running-button.dock-minimized {
+    opacity: 0.62;
+}
+
+#dock #dock-running-label {
+    padding-left: 2px;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    font-weight: 500;
+}
+
 #dock-clock {
     color: #f2f2f2;
     font-size: 13px;

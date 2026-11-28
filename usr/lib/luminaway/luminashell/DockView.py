@@ -1,8 +1,9 @@
 import gi
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
+from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Pango
 from datetime import datetime
 from Dock import Dock
+from Toplevels import Toplevels
 from subprocess import Popen, PIPE
 
 
@@ -40,6 +41,11 @@ class DockView(Gtk.Box):
         self.apps_box.set_halign(Gtk.Align.START)
         self.pack_start(self.apps_box, True, True, 0)
 
+        self.running_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.running_box.set_name("dock-running-box")
+        self.running_buttons = {}
+        self.pack_start(self.running_box, False, False, 0)
+
         status_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         status_box.set_halign(Gtk.Align.END)
 
@@ -75,6 +81,55 @@ class DockView(Gtk.Box):
 
         self._update_clock()
         GLib.timeout_add_seconds(1, self._update_clock)
+        self.toplevels = Toplevels(self._sync_toplevels)
+
+    def _sync_toplevels(self):
+        current = {toplevel.handle for toplevel in self.toplevels.toplevels}
+        for handle, button in list(self.running_buttons.items()):
+            if handle not in current:
+                self.running_box.remove(button)
+                del self.running_buttons[handle]
+
+        for toplevel in self.toplevels.toplevels:
+            button = self.running_buttons.get(toplevel.handle)
+            if button is None:
+                button = Gtk.Button()
+                button.set_name("dock-running-button")
+                label = Gtk.Label()
+                label.set_name("dock-running-label")
+                label.set_halign(Gtk.Align.START)
+                label.set_valign(Gtk.Align.CENTER)
+                label.set_ellipsize(Pango.EllipsizeMode.END)
+                label.set_max_width_chars(28)
+                button.add(label)
+                button.connect("clicked", self._running_clicked, toplevel)
+                button.connect("button-press-event", self._running_press, toplevel)
+                self.running_buttons[toplevel.handle] = button
+                self.running_box.pack_start(button, False, False, 0)
+
+            label = toplevel.title or toplevel.app_id or "App"
+            button.get_child().set_text(label)
+            button.set_tooltip_text(
+                f"{label}\nClick: minimize/restore\nRight click: maximize/restore"
+            )
+            context = button.get_style_context()
+            context.remove_class("dock-active")
+            context.remove_class("dock-minimized")
+            if toplevel.activated:
+                context.add_class("dock-active")
+            if toplevel.minimized:
+                context.add_class("dock-minimized")
+
+        self.running_box.show_all()
+
+    def _running_clicked(self, button, toplevel):
+        toplevel.toggle()
+
+    def _running_press(self, button, event, toplevel):
+        if event.button != 3:
+            return False
+        toplevel.toggle_maximized()
+        return True
 
     def _update_clock(self):
         now = datetime.now()
