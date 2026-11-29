@@ -1,5 +1,5 @@
 Package: 9os-for-pc-syspkg
-Version: 202611.16-rollercoaster-main
+Version: 202611.16-rollercoaster-debug
 Section: misc
 Priority: optional
 Architecture: amd64
