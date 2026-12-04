@@ -2,6 +2,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Pango
 from datetime import datetime
+from pathlib import Path
 from Dock import Dock
 from Toplevels import Toplevels
 from subprocess import Popen, PIPE
@@ -44,10 +45,23 @@ class DockView(Gtk.Box):
         self.running_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.running_box.set_name("dock-running-box")
         self.running_buttons = {}
-        self.pack_start(self.running_box, False, False, 0)
+
+        self.running_scroll = Gtk.ScrolledWindow()
+        self.running_scroll.set_name("dock-running-scroll")
+        self.running_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
+        self.running_scroll.set_propagate_natural_width(False)
+        self.running_scroll.set_hexpand(True)
+        self.running_scroll.add(self.running_box)
+        self.running_scroll.connect("scroll-event", self._on_running_scroll)
+        self.pack_start(self.running_scroll, True, True, 0)
 
         status_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         status_box.set_halign(Gtk.Align.END)
+
+        self.battery = Gtk.Label()
+        self.battery.set_name("dock-battery")
+        self.battery.set_halign(Gtk.Align.END)
+        status_box.pack_start(self.battery, False, False, 0)
 
         self.clock = Gtk.Label()
         self.clock.set_name("dock-clock")
@@ -81,6 +95,8 @@ class DockView(Gtk.Box):
 
         self._update_clock()
         GLib.timeout_add_seconds(1, self._update_clock)
+        self._update_battery()
+        GLib.timeout_add_seconds(15, self._update_battery)
         self.toplevels = Toplevels(self._sync_toplevels)
 
     def _sync_toplevels(self):
@@ -129,6 +145,66 @@ class DockView(Gtk.Box):
         if event.button != 3:
             return False
         toplevel.toggle_maximized()
+        return True
+
+    def _on_running_scroll(self, widget, event):
+        adj = widget.get_hadjustment()
+        if adj is None:
+            return False
+        step = max(adj.get_step_increment() * 3, 40)
+        if event.direction == Gdk.ScrollDirection.UP:
+            adj.set_value(max(adj.get_lower(), adj.get_value() - step))
+            return True
+        if event.direction == Gdk.ScrollDirection.DOWN:
+            adj.set_value(min(adj.get_upper() - adj.get_page_size(), adj.get_value() + step))
+            return True
+        if event.direction == Gdk.ScrollDirection.SMOOTH and event.delta_y != 0:
+            adj.set_value(max(adj.get_lower(), min(adj.get_upper() - adj.get_page_size(), adj.get_value() + event.delta_y * step)))
+            return True
+        return False
+
+    def _read_battery_file(self, path):
+        try:
+            return Path(path).read_text().strip()
+        except Exception:
+            return ""
+
+    def _update_battery(self):
+        base = Path("/sys/class/power_supply")
+        batteries = sorted(base.glob("BAT*")) if base.exists() else []
+        if not batteries:
+            self.battery.set_visible(False)
+            return True
+
+        battery = batteries[0]
+        capacity = self._read_battery_file(battery / "capacity")
+        status = self._read_battery_file(battery / "status").lower()
+        if not capacity:
+            self.battery.set_visible(False)
+            return True
+
+        try:
+            level = max(0, min(100, int(capacity)))
+        except ValueError:
+            self.battery.set_visible(False)
+            return True
+
+        if status == "charging":
+            icon = "⚡"
+        elif level <= 15:
+            icon = ""
+        elif level <= 35:
+            icon = ""
+        elif level <= 60:
+            icon = ""
+        elif level <= 85:
+            icon = ""
+        else:
+            icon = ""
+
+        self.battery.set_text(f"{icon} {level}%")
+        self.battery.set_tooltip_text(f"Battery: {level}% ({status or 'unknown'})")
+        self.battery.set_visible(True)
         return True
 
     def _update_clock(self):

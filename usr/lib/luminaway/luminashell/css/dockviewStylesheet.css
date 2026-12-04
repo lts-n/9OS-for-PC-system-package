@@ -42,6 +42,21 @@
     margin-left: 8px;
     padding-left: 8px;
     border-left: 1px solid rgba(255, 255, 255, 0.18);
+    min-height: 36px;
+}
+
+#dock-running-scroll {
+    min-height: 40px;
+}
+
+#dock-running-scroll scrollbar {
+    min-height: 6px;
+}
+
+#dock-running-scroll scrollbar slider {
+    min-height: 6px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.35);
 }
 
 #dock button.dock-active {
@@ -96,6 +111,14 @@
     color: #f2f2f2;
     font-size: 13px;
     font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+#dock-battery {
+    color: #f2f2f2;
+    font-size: 13px;
+    font-weight: 500;
+    margin-right: 2px;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 

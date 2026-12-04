@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keyboard</title>
+    <link rel="stylesheet" href="../../guadawareUniversalFramework/style.css">
+    <style>
+        li .kbd-option {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            color: inherit;
+            background: none;
+            border: 0;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        li .kbd-option::after {
+            content: "";
+            width: 8px;
+            height: 8px;
+            margin-left: auto;
+            border-top: 2px solid var(--chevron);
+            border-right: 2px solid var(--chevron);
+            transform: rotate(45deg);
+            flex-shrink: 0;
+        }
+        li .kbd-option.selected {
+            color: var(--blue);
+            font-weight: 600;
+        }
+        li .kbd-option.selected::before {
+            content: "✓";
+            margin-right: 8px;
+            color: var(--blue);
+        }
+        .kbd-code {
+            margin-left: auto;
+            margin-right: 14px;
+            color: #8e8e93;
+            font-size: 13px;
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <span><button><a href="index.html" data-locale="settings.back">Back</a></button></span>
+        <span><h1 data-locale="settings.keyboard">Keyboard</h1></span>
+    </header>
+
+    <h2 data-locale="settings.keyboardlayout">Keyboard layout</h2>
+    <section>
+        <ul id="layout-list"></ul>
+    </section>
+
+    <script src="../../guadawareUniversalFramework/Locale.js"></script>
+    <script>
+        new Locale();
+
+        const SYSTEM_API = "http://localhost:8080";
+        const LAYOUTS = [
+            ["us", "English (US)"],
+            ["gb", "English (UK)"],
+            ["es", "Español"],
+            ["latam", "Español (Latinoamérica)"],
+            ["cat", "Català"],
+            ["fr", "Français"],
+            ["de", "Deutsch"],
+            ["it", "Italiano"],
+            ["pt", "Português"],
+            ["br", "Português (Brasil)"],
+            ["ru", "Русский"],
+            ["tr", "Türkçe"],
+            ["us-intl", "English (US, intl.)"]
+        ];
+
+        function sh(cmd) {
+            return fetch(`${SYSTEM_API}/sh/${encodeURIComponent(cmd)}`)
+                .then((res) => res.text())
+                .catch(() => "");
+        }
+
+        function shellQuote(value) {
+            return `'${String(value).replace(/'/g, `'\\''`)}'`;
+        }
+
+        function render(current) {
+            const list = document.getElementById("layout-list");
+            list.innerHTML = "";
+            LAYOUTS.forEach(([code, name]) => {
+                const li = document.createElement("li");
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "kbd-option" + (code === current ? " selected" : "");
+                btn.dataset.layout = code;
+                btn.innerHTML = `<span>${name}</span><span class="kbd-code">${code}</span>`;
+                btn.addEventListener("click", () => applyLayout(code));
+                li.appendChild(btn);
+                list.appendChild(li);
+            });
+        }
+
+        async function detectCurrent() {
+            const fromApi = (await sh("cat ~/.config/9os/keyboard-layout 2>/dev/null || true")).trim();
+            if (fromApi) return fromApi;
+            const local = localStorage.getItem("keyboard-layout");
+            if (local) return local;
+            const env = (await sh("echo ${XKB_DEFAULT_LAYOUT:-us}")).trim();
+            return env || "us";
+        }
+
+        async function applyLayout(layout) {
+            const safe = /^[a-z0-9-]+$/.test(layout) ? layout : "us";
+            await sh(`mkdir -p ~/.config/9os && printf %s ${shellQuote(safe)} > ~/.config/9os/keyboard-layout`);
+            localStorage.setItem("keyboard-layout", safe);
+            render(safe);
+        }
+
+        (async () => {
+            const current = await detectCurrent();
+            render(current);
+        })();
+    </script>
+</body>
+</html>
