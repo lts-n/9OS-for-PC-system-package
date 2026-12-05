@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Flathub AppStore
+Exec=python3 /usr/lib/lib9osforpc/webappframework/main.py http://localhost:8000/apps/flatpakenv
+Icon=9os-flathubappstore
+Terminal=false

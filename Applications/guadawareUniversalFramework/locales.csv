@@ -188,7 +188,7 @@ notes.confirmdelete,Delete this note?,¿Eliminar esta nota?,Vols eliminar aquest
 keyboard.done,Done,Hecho,Fet,完成,Egitako,Feito,Concluído
 keyboard.space,space,espacio,espai,空格,espazioa,espazo,espaço
 # Flatpak Environment
-app.flatpakenv,Flatpak environment,Entorno Flatpak,Entorn Flatpak,Flatpak 环境,Flatpak ingurunea,Ambiente Flatpak,Ambiente Flatpak
+app.flatpakenv,Flathub AppStore,Flathub AppStore,Flathub AppStore,Flathub AppStore,Flathub AppStore,Flathub AppStore,Flathub AppStore
 flatpakenv.title,Flatpak environment,Entorno Flatpak,Entorn Flatpak,Flatpak 环境,Flatpak ingurunea,Ambiente Flatpak,Ambiente Flatpak
 flatpakenv.installed,Installed Apps,Apps instaladas,Apps instalades,已安装应用,Instalatutako aplikazioak,Apps instaladas,Aplicações instaladas
 flatpakenv.search,Search Flathub,Buscar en Flathub,Cerca a Flathub,搜索 Flathub,Bilatu Flathuben,Buscar en Flathub,Pesquisar no Flathub
