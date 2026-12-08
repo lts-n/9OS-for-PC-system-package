@@ -66,22 +66,29 @@ if [ "$1" = "configure" ]; then
     install -d -m 0755 /etc/X11
     printf '/usr/sbin/gdm3\n' > /etc/X11/default-display-manager
 
-    # Create the passwordless Guest account (no sudo) for out-of-the-box use.
+    # Create the passwordless Live User account (with sudo) for out-of-the-box use.
     if ! getent passwd guest >/dev/null 2>&1; then
-        useradd --create-home --shell /usr/bin/zsh --comment "Guest" guest 2>/dev/null || true
+        useradd --create-home --shell /usr/bin/zsh --comment "Live User" guest 2>/dev/null || true
     fi
     if getent passwd guest >/dev/null 2>&1; then
-        # Empty (but unlocked) password so Guest can sign in without typing one.
+        # Empty (but unlocked) password so Live User can sign in without typing one.
         passwd -d guest >/dev/null 2>&1 || true
-        # Never let Guest escalate privileges.
-        if command -v gpasswd >/dev/null 2>&1; then
-            for grp in sudo wheel admin; do
-                gpasswd -d guest "$grp" >/dev/null 2>&1 || true
-            done
+        # Update display name for existing installs.
+        if command -v usermod >/dev/null 2>&1; then
+            usermod -c "Live User" guest >/dev/null 2>&1 || true
         fi
+        # Grant sudo privileges.
+        if command -v usermod >/dev/null 2>&1 && getent group sudo >/dev/null 2>&1; then
+            usermod -aG sudo guest >/dev/null 2>&1 || true
+        elif command -v gpasswd >/dev/null 2>&1 && getent group sudo >/dev/null 2>&1; then
+            gpasswd -a guest sudo >/dev/null 2>&1 || true
+        fi
+        install -d -m 0750 /etc/sudoers.d
+        printf '%s\n' 'guest ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/9os-live-user
+        chmod 0440 /etc/sudoers.d/9os-live-user
     fi
 
-    # Allow the empty-password Guest account to authenticate through GDM/PAM.
+    # Allow the empty-password Live User account to authenticate through GDM/PAM.
     for pam_file in /etc/pam.d/common-auth /etc/pam.d/gdm-password /etc/pam.d/gdm3; do
         [ -f "$pam_file" ] || continue
         if grep -qE '^[^#].*pam_unix\.so' "$pam_file" && \

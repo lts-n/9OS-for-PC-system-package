@@ -6,6 +6,7 @@ from pathlib import Path
 from Dock import Dock
 from Toplevels import Toplevels
 from subprocess import Popen, PIPE
+import os
 
 
 dock_object = Dock()
@@ -71,8 +72,8 @@ class DockView(Gtk.Box):
         power = Gtk.Button()
         power.set_name("dock-power")
         power.set_image(Gtk.Image.new_from_icon_name("system-shutdown-symbolic", Gtk.IconSize.BUTTON))
-        power.set_tooltip_text("Power off")
-        power.connect("clicked", self._power_off)
+        power.set_tooltip_text("Power")
+        power.connect("clicked", self._show_power_menu)
         status_box.pack_start(power, False, False, 0)
 
         self.pack_end(status_box, False, False, 0)
@@ -214,5 +215,48 @@ class DockView(Gtk.Box):
         )
         return True
 
-    def _power_off(self, button):
-        Popen(["systemctl", "poweroff"])
+    def _show_power_menu(self, button):
+        dialog = Gtk.Dialog(title="Power", transient_for=self.get_toplevel(), flags=0)
+        dialog.set_modal(True)
+        dialog.set_resizable(False)
+        content = dialog.get_content_area()
+        content.set_spacing(8)
+        content.set_border_width(12)
+
+        label = Gtk.Label(label="Choose an action")
+        label.set_halign(Gtk.Align.START)
+        content.pack_start(label, False, False, 0)
+
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        content.pack_start(row, False, False, 0)
+
+        logout_btn = Gtk.Button(label="Log out")
+        reboot_btn = Gtk.Button(label="Reboot")
+        turnoff_btn = Gtk.Button(label="Turn off")
+
+        action = {"cmd": None}
+
+        def choose(cmd):
+            action["cmd"] = cmd
+            dialog.response(Gtk.ResponseType.OK)
+
+        logout_btn.connect("clicked", lambda *_: choose(["sh", "-c", 'loginctl terminate-session "${XDG_SESSION_ID:-}" 2>/dev/null || loginctl terminate-user "$USER"']))
+        reboot_btn.connect("clicked", lambda *_: choose(["systemctl", "reboot"]))
+        turnoff_btn.connect("clicked", lambda *_: choose(["systemctl", "poweroff"]))
+
+        for btn in (logout_btn, reboot_btn, turnoff_btn):
+            btn.set_hexpand(True)
+            row.pack_start(btn, True, True, 0)
+
+        dialog.connect("key-press-event", self._on_power_dialog_key)
+        dialog.show_all()
+        dialog.run()
+        dialog.destroy()
+        if action["cmd"]:
+            Popen(action["cmd"])
+
+    def _on_power_dialog_key(self, dialog, event):
+        if event.keyval == Gdk.KEY_Escape:
+            dialog.response(Gtk.ResponseType.CLOSE)
+            return True
+        return False
