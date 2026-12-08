@@ -1,16 +1,16 @@
 Package: 9os-for-pc-syspkg
-Version: 202611.19-rollercoaster-main
+Version: 202612.0-rollercoaster-main
 Section: misc
 Priority: optional
 Architecture: amd64
 Conflicts: plymouth
-Depends: libreoffice, thunderbird, gnome-calendar, python3, xwayland, fastfetch, python3-bottle, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1,
+Depends: gdm3, libreoffice, thunderbird, gnome-calendar, python3, xwayland, fastfetch, python3-bottle, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1,
  network-manager, modemmanager, gnome-calls, pulseaudio-utils, flatpak,
  evolution-data-server, gnome-contacts, alacritty, labwc, wlr-randr,
  desktop-file-utils, nautilus, gnome-terminal, zsh, gtk-update-icon-cache, cheese, evince,
  python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-gdkpixbuf-2.0, wine, gnome-clocks,
  gir1.2-gio-2.0, gir1.2-glib-2.0, gir1.2-gobject-2.0, gir1.2-gtklayershell-0.1, python3-xdg, pulseaudio-utils, python3-screeninfo,
-  python3-pywayland, python3-cffi-backend
+  python3-pywayland, python3-cffi-backend, debian-installer-launcher
 Maintainer: LTS-N <labtecsev.n@gmail.com>
 Description: 9OS for PC's system package designed to run over Debian for pc9 and other computers.
  Contains 9OS System API as a systemd service, LúminaWay and 9OS apps as normal linux desktop apps.

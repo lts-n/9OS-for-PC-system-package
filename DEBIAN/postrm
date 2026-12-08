@@ -19,6 +19,26 @@ if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
     for dir in /etc/skel/Downloads /etc/skel/Music /etc/skel/Documents; do
         rmdir "$dir" 2>/dev/null || true
     done
+
+    # Drop LúminaWay as the default GDM session for every user.
+    if [ -d /var/lib/AccountsService/users ]; then
+        for accounts_file in /var/lib/AccountsService/users/*; do
+            [ -f "$accounts_file" ] || continue
+            grep -q '^XSession=luminaway$' "$accounts_file" || continue
+            sed -i '/^XSession=luminaway$/d' "$accounts_file"
+        done
+    fi
+
+    # Release GDM as the default display manager if this package set it.
+    if [ -f /etc/X11/default-display-manager ] && \
+       [ "$(cat /etc/X11/default-display-manager 2>/dev/null)" = "/usr/sbin/gdm3" ]; then
+        rm -f /etc/X11/default-display-manager
+    fi
+
+    # Remove the Guest account on purge.
+    if [ "$1" = "purge" ] && getent passwd guest >/dev/null 2>&1; then
+        userdel -r guest >/dev/null 2>&1 || true
+    fi
 fi
 
 exit 0

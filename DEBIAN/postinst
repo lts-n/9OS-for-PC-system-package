@@ -58,6 +58,38 @@ if [ "$1" = "configure" ]; then
         systemctl --user --global enable 9OSSystemAPI.service || true
     fi
 
+    # Make GDM the default display manager and boot into the graphical target.
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl enable gdm3.service 2>/dev/null || systemctl enable gdm.service 2>/dev/null || true
+        systemctl set-default graphical.target || true
+    fi
+    install -d -m 0755 /etc/X11
+    printf '/usr/sbin/gdm3\n' > /etc/X11/default-display-manager
+
+    # Create the passwordless Guest account (no sudo) for out-of-the-box use.
+    if ! getent passwd guest >/dev/null 2>&1; then
+        useradd --create-home --shell /usr/bin/zsh --comment "Guest" guest 2>/dev/null || true
+    fi
+    if getent passwd guest >/dev/null 2>&1; then
+        # Empty (but unlocked) password so Guest can sign in without typing one.
+        passwd -d guest >/dev/null 2>&1 || true
+        # Never let Guest escalate privileges.
+        if command -v gpasswd >/dev/null 2>&1; then
+            for grp in sudo wheel admin; do
+                gpasswd -d guest "$grp" >/dev/null 2>&1 || true
+            done
+        fi
+    fi
+
+    # Allow the empty-password Guest account to authenticate through GDM/PAM.
+    for pam_file in /etc/pam.d/common-auth /etc/pam.d/gdm-password /etc/pam.d/gdm3; do
+        [ -f "$pam_file" ] || continue
+        if grep -qE '^[^#].*pam_unix\.so' "$pam_file" && \
+           ! grep -qE '^[^#].*pam_unix\.so.*nullok' "$pam_file"; then
+            sed -i -E 's/^([^#].*pam_unix\.so)/\1 nullok/' "$pam_file"
+        fi
+    done
+
     # Make sure new users get the standard folders.
     for dir in Downloads Music Documents; do
         if [ ! -e "/etc/skel/$dir" ]; then
@@ -84,6 +116,23 @@ if [ "$1" = "configure" ]; then
                     install -d -m 0755 -o "$user" -g "$gid" "$target" 2>/dev/null || true
                 fi
             done
+
+            # Select LúminaWay as the default GDM session for this user.
+            accounts_dir=/var/lib/AccountsService/users
+            accounts_file="$accounts_dir/$user"
+            install -d -m 0700 "$accounts_dir"
+            if [ ! -f "$accounts_file" ]; then
+                printf '[User]\n' > "$accounts_file"
+            fi
+            if ! grep -q '^\[User\]' "$accounts_file"; then
+                printf '[User]\n' >> "$accounts_file"
+            fi
+            if grep -q '^XSession=' "$accounts_file"; then
+                sed -i 's/^XSession=.*/XSession=luminaway/' "$accounts_file"
+            else
+                sed -i '/^\[User\]/a XSession=luminaway' "$accounts_file"
+            fi
+            chmod 0600 "$accounts_file" 2>/dev/null || true
         done
     fi
 
