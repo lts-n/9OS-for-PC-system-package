@@ -7,13 +7,16 @@ if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
     # Restore base-files' own /etc/os-release (undo the preinst diversion).
     dpkg-divert --package 9os-for-pc-syspkg --remove --rename --divert /etc/os-release.real /etc/os-release || true
 
-    for backup in /etc/apt/sources.list.9os-pre-sid /etc/apt/sources.list.d/*.9os-pre-sid; do
+    # Restore any apt sources disabled by 9OS (both old sid and new trixie naming).
+    for backup in /etc/apt/sources.list.9os-pre-sid /etc/apt/sources.list.d/*.9os-pre-sid \
+                  /etc/apt/sources.list.9os-pre-trixie /etc/apt/sources.list.d/*.9os-pre-trixie; do
         [ -f "$backup" ] || continue
         original=${backup%.9os-pre-sid}
+        original=${original%.9os-pre-trixie}
         cat "$backup" > "$original"
         rm -f "$backup"
     done
-    rm -f /etc/apt/sources.list.d/9os-sid.list
+    rm -f /etc/apt/sources.list.d/9os-sid.list /etc/apt/sources.list.d/9os-trixie.list
 
     # Remove the skeleton folders if they are still empty.
     for dir in /etc/skel/Downloads /etc/skel/Music /etc/skel/Documents; do

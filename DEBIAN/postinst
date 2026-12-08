@@ -6,20 +6,30 @@ set -e
 if [ "$1" = "configure" ]; then
 
     install -d -m 0755 /etc/apt/sources.list.d
-    install -m 0644 /usr/lib/lib9osforpc/apt/9os-sid.list /etc/apt/sources.list.d/9os-sid.list
+    install -m 0644 /usr/lib/lib9osforpc/apt/9os-trixie.list /etc/apt/sources.list.d/9os-trixie.list
+    rm -f /etc/apt/sources.list.d/9os-sid.list
 
+    # Restore trixie entries that previous 9OS versions may have disabled.
+    for backup in /etc/apt/sources.list.9os-pre-sid /etc/apt/sources.list.d/*.9os-pre-sid; do
+        [ -f "$backup" ] || continue
+        original=${backup%.9os-pre-sid}
+        cat "$backup" > "$original"
+        rm -f "$backup"
+    done
+
+    # Disable any Debian sid/unstable sources to keep the system on trixie.
     for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
         [ -f "$file" ] || continue
-        [ "$file" = "/etc/apt/sources.list.d/9os-sid.list" ] && continue
+        [ "$file" = "/etc/apt/sources.list.d/9os-trixie.list" ] && continue
         case "$file" in
             *.sources)
-                grep -qE '^[[:space:]]*[A-Za-z-]+:.*trixie' "$file" || continue
-                backup="$file.9os-pre-sid"
+                grep -qE '^[[:space:]]*[A-Za-z-]+:.*(sid|unstable)' "$file" || continue
+                backup="$file.9os-pre-trixie"
                 [ -e "$backup" ] || cp -p "$file" "$backup"
                 tmp=$(mktemp)
                 awk '
                     BEGIN { RS = ""; ORS = "" }
-                    /trixie/ {
+                    /sid|unstable/ {
                         n = split($0, lines, "\n")
                         for (i = 1; i <= n; i++) {
                             if (lines[i] ~ /^[[:space:]]*#/) printf "%s\n", lines[i]
@@ -34,10 +44,10 @@ if [ "$1" = "configure" ]; then
                 rm -f "$tmp"
                 ;;
             *)
-                grep -qE '^[[:space:]]*deb(-src)?[[:space:]].*trixie' "$file" || continue
-                backup="$file.9os-pre-sid"
+                grep -qE '^[[:space:]]*deb(-src)?[[:space:]].*(sid|unstable)' "$file" || continue
+                backup="$file.9os-pre-trixie"
                 [ -e "$backup" ] || cp -p "$file" "$backup"
-                sed -i -E '/^[[:space:]]*deb(-src)?[[:space:]].*trixie/s/^/# 9os: /' "$file"
+                sed -i -E '/^[[:space:]]*deb(-src)?[[:space:]].*(sid|unstable)/s/^/# 9os: /' "$file"
                 ;;
         esac
     done
