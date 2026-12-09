@@ -155,6 +155,8 @@ if [ "$1" = "configure" ]; then
 
 fi
 
+sudo flatpak remote-add https://dl.flathub.org/repo/flathub.flatpakrepo 
+
 chsh -s /usr/bin/zsh
 
 exit 0

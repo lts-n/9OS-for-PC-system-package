@@ -1,5 +1,5 @@
 Package: 9os-for-pc-syspkg
-Version: 27.0.0-main
+Version: 27.0.1-main
 Section: misc
 Priority: optional
 Architecture: amd64
